@@ -48,11 +48,18 @@ pub struct DhcpServerConfig {
     pub dns_servers: Vec<Ipv4Addr, DHCP_MAX_DNS_SERVER_COUNT>,
     /// Extra options added to every OFFER and ACK.
     pub outgoing_options: &'static [DhcpOption<'static>],
+    /// Whether this is the only DHCP server on the network. A client
+    /// rebooting with a lease the server has no record of, after the server
+    /// restarted, then gets an ACK (address free) or a NAK rather than
+    /// silence. Default `false`, as RFC 2131 asks of servers that may share a
+    /// network.
+    pub authoritative: bool,
 }
 
 impl DhcpServerConfig {
     /// A configuration leasing addresses from `pool_start` to `pool_end`
-    /// (inclusive) for one hour, with no gateway and no DNS servers.
+    /// (inclusive) for one hour, with no gateway and no DNS servers, not
+    /// authoritative.
     pub fn new(pool_start: Ipv4Addr, pool_end: Ipv4Addr) -> Self {
         Self {
             pool_start,
@@ -61,6 +68,7 @@ impl DhcpServerConfig {
             gateway: None,
             dns_servers: Vec::new(),
             outgoing_options: &[],
+            authoritative: false,
         }
     }
 
@@ -70,6 +78,7 @@ impl DhcpServerConfig {
         config.gateway = self.gateway;
         config.dns_servers = self.dns_servers.clone();
         config.outgoing_options = self.outgoing_options;
+        config.authoritative = self.authoritative;
         config
     }
 }
